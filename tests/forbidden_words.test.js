@@ -19,6 +19,12 @@ defaults.forEach((item, index) => {
   assert.strictEqual(typeof item.replacement, 'string', `default item ${index} replacement should be a string`);
 });
 
+const degreeIndex = defaults.findIndex((item) => item.word === '一定程度');
+const certainIndex = defaults.findIndex((item) => item.word === '一定');
+assert.ok(degreeIndex >= 0, 'default forbidden words should include 一定程度');
+assert.strictEqual(defaults[degreeIndex].replacement, '某种程度');
+assert.ok(degreeIndex < certainIndex, '一定程度 should be ordered before 一定');
+
 assert.ok(html.includes('DEFAULT_FORBIDDEN_WORDS_URL'), 'page should load the default forbidden words URL');
 assert.ok(html.includes('./src/toolbox-core.js'), 'page should load the shared core module');
 assert.ok(html.includes('window.SiteToolboxCore.applyForbiddenWords'), 'formatter should delegate forbidden-word replacement to the shared core when available');
@@ -26,6 +32,10 @@ assert.ok(html.includes('window.SiteToolboxCore.formatHTMLSource'), 'formatter s
 assert.ok(html.includes('saveLocalJson'), 'forbidden word persistence should use guarded localStorage writes');
 assert.ok(html.includes('loadDefaultForbiddenWords'), 'page should load defaults before local words are rendered');
 assert.ok(html.includes('loadDefaultForbiddenWords();'), 'page should call the default forbidden words loader');
+assert.ok(
+  html.includes("moveForbiddenWordBefore(forbiddenWords, '一定程度', '一定')"),
+  'default loading should correct cached forbidden-word priority'
+);
 assert.ok(!html.includes('if (!replacement) {'), 'manual add should allow empty replacement');
 assert.ok(!html.includes('word && replacement'), 'imports should allow empty replacement');
 assert.ok(html.includes('replacement !== undefined'), 'JSON import should preserve empty replacement values');

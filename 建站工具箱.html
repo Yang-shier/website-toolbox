@@ -7227,6 +7227,23 @@ Hello World`;
                 return true;
             }
 
+            function moveForbiddenWordBefore(items, word, beforeWord) {
+                if (window.SiteToolboxCore && window.SiteToolboxCore.moveForbiddenWordBefore) {
+                    return window.SiteToolboxCore.moveForbiddenWordBefore(items, word, beforeWord);
+                }
+                var ordered = (items || []).slice();
+                var wordIndex = ordered.findIndex(function (item) {
+                    return item && item.word === word;
+                });
+                var beforeIndex = ordered.findIndex(function (item) {
+                    return item && item.word === beforeWord;
+                });
+                if (wordIndex < 0 || beforeIndex < 0 || wordIndex < beforeIndex) return ordered;
+                var moved = ordered.splice(wordIndex, 1)[0];
+                ordered.splice(beforeIndex, 0, moved);
+                return ordered;
+            }
+
             function loadForbiddenWords() {
                 try {
                     var saved = localStorage.getItem('fw_forbidden_words');
@@ -7258,7 +7275,17 @@ Hello World`;
                         items.forEach(function (item) {
                             if (appendForbiddenWord(item, true)) added++;
                         });
-                        if (added > 0) {
+                        var degreeIndex = forbiddenWords.findIndex(function (item) {
+                            return item.word === '一定程度';
+                        });
+                        var certainIndex = forbiddenWords.findIndex(function (item) {
+                            return item.word === '一定';
+                        });
+                        var orderChanged = degreeIndex > certainIndex && certainIndex >= 0;
+                        if (orderChanged) {
+                            forbiddenWords = moveForbiddenWordBefore(forbiddenWords, '一定程度', '一定');
+                        }
+                        if (added > 0 || orderChanged) {
                             saveForbiddenWords();
                             renderForbiddenWordList();
                         }

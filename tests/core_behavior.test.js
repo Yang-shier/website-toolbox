@@ -26,6 +26,27 @@ assert.strictEqual(
   '这是和替换词'
 );
 
+const prioritizedForbiddenWords = core.moveForbiddenWordBefore(
+  [
+    { word: '一定', replacement: '一般会' },
+    { word: '其他', replacement: '其它' },
+    { word: '一定程度', replacement: '某种程度' },
+  ],
+  '一定程度',
+  '一定'
+);
+assert.deepStrictEqual(
+  prioritizedForbiddenWords.map((item) => item.word),
+  ['一定程度', '一定', '其他'],
+  'a longer forbidden phrase should move before its shorter overlapping word'
+);
+assert.strictEqual(
+  core.applyForbiddenWords('一定程度上', prioritizedForbiddenWords),
+  '某种程度上',
+  'the complete phrase should be replaced before the shorter overlapping word'
+);
+assert.strictEqual(core.applyForbiddenWords('一定范围', prioritizedForbiddenWords), '一般会范围');
+
 assert.strictEqual(core.transformText('  A  B  ', 'trimSpaces'), 'A  B');
 assert.strictEqual(core.transformText('A  B\tC', 'collapseSpaces'), 'A B C');
 assert.strictEqual(

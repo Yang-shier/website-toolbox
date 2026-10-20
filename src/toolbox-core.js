@@ -169,6 +169,22 @@
     return { word: word, replacement: replacement };
   }
 
+  function moveForbiddenWordBefore(items, word, beforeWord) {
+    var ordered = (items || []).slice();
+    var wordIndex = ordered.findIndex(function (item) {
+      return item && item.word === word;
+    });
+    var beforeIndex = ordered.findIndex(function (item) {
+      return item && item.word === beforeWord;
+    });
+
+    if (wordIndex < 0 || beforeIndex < 0 || wordIndex < beforeIndex) return ordered;
+
+    var moved = ordered.splice(wordIndex, 1)[0];
+    ordered.splice(beforeIndex, 0, moved);
+    return ordered;
+  }
+
   function applyForbiddenWords(text, forbiddenWords) {
     var result = String(text || '');
     (forbiddenWords || []).forEach(function (item) {
@@ -894,6 +910,7 @@
     CONTACT_LABELS: CONTACT_LABELS,
     parseContactText: parseContactText,
     normalizeForbiddenWord: normalizeForbiddenWord,
+    moveForbiddenWordBefore: moveForbiddenWordBefore,
     applyForbiddenWords: applyForbiddenWords,
     convertPunctuation: convertPunctuation,
     transformText: transformText,
