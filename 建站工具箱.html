@@ -877,6 +877,9 @@
                 content: '在此粘贴富文本内容（Ctrl+V）...';
                 color: rgba(0, 0, 0, 0.25);
             }
+            #richInput * {
+                color: var(--text) !important;
+            }
             .fmt-preview {
                 width: 100%;
                 height: 100%;
@@ -5961,6 +5964,7 @@ Hello World`;
                 container.innerHTML = html;
 
                 if (optRemoveImg) removeImages(container);
+                preserveStyledBold(container);
                 normalizeBlockStructure(container);
                 unwrapBlockChildrenFromHeadings(container);
                 splitHeadingContent(container);
@@ -6252,6 +6256,15 @@ Hello World`;
 
                 el.innerHTML = '';
                 el.appendChild(fragment);
+            }
+
+            function preserveStyledBold(el) {
+                el.querySelectorAll('span[style]').forEach(function (span) {
+                    if (!/^(bold|bolder|[6-9]00)$/i.test(span.style.fontWeight.trim())) return;
+                    var strong = document.createElement('strong');
+                    while (span.firstChild) strong.appendChild(span.firstChild);
+                    span.parentNode.replaceChild(strong, span);
+                });
             }
 
             function cleanupStructure(el) {
@@ -6679,6 +6692,7 @@ Hello World`;
                         return;
                     }
 
+                    if (block.querySelector('strong, b') && block.textContent.trim() === block.querySelector('strong, b').textContent.trim()) return;
                     var strong = document.createElement('strong');
                     while (block.firstChild) strong.appendChild(block.firstChild);
                     block.appendChild(strong);
@@ -6702,7 +6716,8 @@ Hello World`;
             function isTitleCandidateBlock(block, rawText, text, titleText, indentRe) {
                 if (block.closest('table, td, th')) return false;
                 if (block.querySelector('p, div, table, ul, ol')) return false;
-                if (block.querySelector('strong, b')) return false;
+                var bold = block.querySelector('strong, b');
+                if (bold && bold.textContent.trim() !== text) return false;
                 if (!text) return false;
                 if (!titleText || titleText.length < 2) return false;
                 if (indentRe.test(rawText)) return false;
