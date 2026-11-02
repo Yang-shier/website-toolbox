@@ -381,6 +381,39 @@
     return { href: attr('<a ' + match[1] + '>', 'href'), text: stripTags(match[2]) };
   }
 
+  function parseNavCards(source, wrap) {
+    if (wrap) {
+      var cards = Array.from(wrap.querySelectorAll('.lianxi, .lianxi1')).filter(function (card) {
+        return card.querySelector(':scope > div p') && card.querySelector(':scope > p a[href]');
+      });
+      return cards.map(function (card) {
+        var title = card.querySelector(':scope > div p').textContent.trim();
+        var children = Array.from(card.querySelectorAll(':scope > p a[href]')).map(function (a) {
+          return { title: a.textContent.trim(), link: a.getAttribute('href') || '', checked: true };
+        }).filter(function (child) { return child.title; });
+        return { title: title, link: '', children: children, checked: true };
+      }).filter(function (card) { return card.title && card.children.length; });
+    }
+
+    var cardStarts = [];
+    var cardRe = /<div\b[^>]*class=["'][^"']*\blianxi1?\b[^"']*["'][^>]*>/gi;
+    var match;
+    while ((match = cardRe.exec(source))) cardStarts.push({ start: match.index, end: cardRe.lastIndex });
+    return cardStarts.map(function (start, index) {
+      var cardHtml = source.slice(start.end, index + 1 < cardStarts.length ? cardStarts[index + 1].start : source.length);
+      var titleMatch = cardHtml.match(/<div\b[^>]*>[\s\S]*?<p\b[^>]*>([\s\S]*?)<\/p>/i);
+      var title = titleMatch ? stripTags(titleMatch[1]) : '';
+      var children = [];
+      var linkRe = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
+      var link;
+      while ((link = linkRe.exec(cardHtml))) {
+        var childTitle = stripTags(link[2]);
+        if (childTitle) children.push({ title: childTitle, link: attr('<a ' + link[1] + '>', 'href'), checked: true });
+      }
+      return { title: title, link: '', children: children, checked: true };
+    }).filter(function (card) { return card.title && card.children.length; });
+  }
+
   function parseNavSource(html, options) {
     var includeLeafParents = options && options.includeLeafParents === true;
     if (typeof document !== 'undefined' && document.createElement) {
@@ -388,6 +421,7 @@
       wrap.innerHTML = String(html || '');
       var firstNavbar = wrap.querySelector('.basic_navbar') || wrap;
       var mainItems = firstNavbar.querySelectorAll('.itemNav');
+      if (!mainItems.length) return parseNavCards(String(html || ''), wrap);
       var childLists = firstNavbar.querySelectorAll('.navchildlist');
       var domItems = [];
 
@@ -426,6 +460,7 @@
     var navMatch = source.match(/<([a-zA-Z][\w:-]*)([^>]*class=["'][^"']*\bbasic_navbar\b[^"']*["'][^>]*)>([\s\S]*)<\/\1>/i);
     var navHtml = navMatch ? navMatch[3] : source;
     var mainItems = splitByClass(navHtml, 'itemNav');
+    if (!mainItems.length) return parseNavCards(source);
     var childLists = splitByClass(navHtml, 'navchildlist');
     var items = [];
 
@@ -452,6 +487,7 @@
   function getNavSourceDiagnostics(html) {
     var source = String(html || '').trim();
     if (!source) return ['请先粘贴源导航代码'];
+    if (parseNavSource(source).length) return [];
 
     if (typeof document !== 'undefined' && document.createElement) {
       var wrap = document.createElement('div');

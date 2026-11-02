@@ -3548,6 +3548,8 @@
 
             function findRepeatingBlocks(container) {
                 if (!container || !container.children) return null;
+                const navCards = Array.from(container.children).filter(isNavCardBlock);
+                if (navCards.length >= 2) return { blockParent: container, blocks: navCards };
                 const groups = {};
                 Array.from(container.children).forEach(child => {
                     if (child.nodeType !== 1) return;
@@ -3570,6 +3572,11 @@
                 }
 
                 return null;
+            }
+
+            function isNavCardBlock(block) {
+                return block && block.matches && block.matches('.lianxi, .lianxi1') &&
+                    block.querySelector(':scope > div p') && block.querySelector(':scope > p a[href]');
             }
 
             function analyzeBlock(block) {
@@ -3731,14 +3738,15 @@
                 }
 
                 const { blockParent, blocks } = found;
-                const templateBlock = blocks[0].cloneNode(true);
-                const templateAnalysis = analyzeBlock(templateBlock.cloneNode(true));
+                const isCardTemplate = blocks.every(isNavCardBlock);
+                const templateAnalysis = analyzeBlock(blocks[0].cloneNode(true));
                 const itemsToRender = templateAnalysis.childTemplate ? checked : buildFlatNavItems(checked);
                 const childLimit = getChildProductLimit();
 
                 blocks.forEach(b => b.parentNode.removeChild(b));
 
-                itemsToRender.forEach(navItem => {
+                itemsToRender.forEach((navItem, index) => {
+                    const templateBlock = isCardTemplate ? blocks[Math.min(index, blocks.length - 1)] : blocks[0];
                     const newBlock = templateBlock.cloneNode(true);
                     const ba = analyzeBlock(newBlock);
 
@@ -3750,7 +3758,9 @@
 
                     if (ba.childTemplate && ba.childItems.length > 0) {
                         const parent = ba.childItems[0].parentNode;
-                        const tpl = ba.childTemplate.cloneNode(true);
+                        const childTemplates = isCardTemplate
+                            ? ba.childItems.map(ci => ci.cloneNode(true))
+                            : [ba.childTemplate.cloneNode(true)];
                         ba.childItems.forEach(ci => parent.removeChild(ci));
 
                         var childrenToUse = getSelectedChildren(navItem);
@@ -3759,8 +3769,8 @@
                             childrenToUse.push({ title: getMoreLabel(navItem.title), link: navItem.link });
                         }
 
-                        childrenToUse.forEach(child => {
-                            const nc = tpl.cloneNode(true);
+                        childrenToUse.forEach((child, childIndex) => {
+                            const nc = childTemplates[Math.min(childIndex, childTemplates.length - 1)].cloneNode(true);
                             const link = nc.querySelector('a[href]');
                             if (link) setLinkContent(link, child.link, child.title);
                             parent.appendChild(nc);
