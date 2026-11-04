@@ -24,6 +24,7 @@ const certainIndex = defaults.findIndex((item) => item.word === '一定');
 assert.ok(degreeIndex >= 0, 'default forbidden words should include 一定程度');
 assert.strictEqual(defaults[degreeIndex].replacement, '某种程度');
 assert.ok(degreeIndex < certainIndex, '一定程度 should be ordered before 一定');
+assert.strictEqual(defaults[certainIndex].replacement, '特定', '一定 should use the updated default replacement');
 
 assert.ok(html.includes('DEFAULT_FORBIDDEN_WORDS_URL'), 'page should load the default forbidden words URL');
 assert.ok(html.includes('./src/toolbox-core.js'), 'page should load the shared core module');
@@ -35,6 +36,10 @@ assert.ok(html.includes('loadDefaultForbiddenWords();'), 'page should call the d
 assert.ok(
   html.includes("moveForbiddenWordBefore(forbiddenWords, '一定程度', '一定')"),
   'default loading should correct cached forbidden-word priority'
+);
+assert.ok(
+  /migrateForbiddenWordReplacement\(\s*forbiddenWords,\s*'一定',\s*'一般会',\s*'特定'\s*\)/.test(html),
+  'default loading should migrate the old cached replacement for 一定'
 );
 assert.ok(!html.includes('if (!replacement) {'), 'manual add should allow empty replacement');
 assert.ok(!html.includes('word && replacement'), 'imports should allow empty replacement');

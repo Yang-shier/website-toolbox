@@ -7269,6 +7269,23 @@ Hello World`;
                 return ordered;
             }
 
+            function migrateForbiddenWordReplacement(items, word, fromReplacement, toReplacement) {
+                if (window.SiteToolboxCore && window.SiteToolboxCore.migrateForbiddenWordReplacement) {
+                    return window.SiteToolboxCore.migrateForbiddenWordReplacement(
+                        items,
+                        word,
+                        fromReplacement,
+                        toReplacement
+                    );
+                }
+                return (items || []).map(function (item) {
+                    if (item && item.word === word && item.replacement === fromReplacement) {
+                        return { word: item.word, replacement: toReplacement };
+                    }
+                    return item;
+                });
+            }
+
             function loadForbiddenWords() {
                 try {
                     var saved = localStorage.getItem('fw_forbidden_words');
@@ -7310,7 +7327,18 @@ Hello World`;
                         if (orderChanged) {
                             forbiddenWords = moveForbiddenWordBefore(forbiddenWords, '一定程度', '一定');
                         }
-                        if (added > 0 || orderChanged) {
+                        var replacementChanged = forbiddenWords.some(function (item) {
+                            return item.word === '一定' && item.replacement === '一般会';
+                        });
+                        if (replacementChanged) {
+                            forbiddenWords = migrateForbiddenWordReplacement(
+                                forbiddenWords,
+                                '一定',
+                                '一般会',
+                                '特定'
+                            );
+                        }
+                        if (added > 0 || orderChanged || replacementChanged) {
                             saveForbiddenWords();
                             renderForbiddenWordList();
                         }

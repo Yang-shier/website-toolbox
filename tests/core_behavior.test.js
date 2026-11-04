@@ -47,6 +47,23 @@ assert.strictEqual(
 );
 assert.strictEqual(core.applyForbiddenWords('一定范围', prioritizedForbiddenWords), '一般会范围');
 
+const migratedForbiddenWords = core.migrateForbiddenWordReplacement(
+  prioritizedForbiddenWords,
+  '一定',
+  '一般会',
+  '特定'
+);
+assert.strictEqual(
+  core.applyForbiddenWords('一定程度上，一定范围', migratedForbiddenWords),
+  '某种程度上，特定范围',
+  'an old cached default replacement should migrate without breaking phrase priority'
+);
+assert.deepStrictEqual(
+  core.migrateForbiddenWordReplacement([{ word: '一定', replacement: '用户自定义' }], '一定', '一般会', '特定'),
+  [{ word: '一定', replacement: '用户自定义' }],
+  'a custom local replacement should not be overwritten'
+);
+
 assert.strictEqual(core.transformText('  A  B  ', 'trimSpaces'), 'A  B');
 assert.strictEqual(core.transformText('A  B\tC', 'collapseSpaces'), 'A B C');
 assert.strictEqual(
