@@ -234,6 +234,12 @@
       case 'removeSpaces':
         result = input.replace(/[\t\u00a0\u3000 ]+/g, '');
         break;
+      case 'removeChinese':
+          result = input.replace(/\p{Script=Han}/gu, '');
+          break;
+      case 'removeEnglish':
+          result = input.replace(/[A-Za-z]/g, '');
+          break;
       case 'cn2en':
         result = convertPunctuation(input, 'cn2en');
         break;
