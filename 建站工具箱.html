@@ -2084,6 +2084,22 @@
             ::-webkit-scrollbar-thumb:hover {
                 background: rgba(0, 0, 0, 0.22);
             }
+            .format-input-pane > .contact-panel-header {
+                flex-wrap: wrap;
+                gap: 6px 10px;
+            }
+            .wechat-clean-button {
+                padding: 4px 10px;
+                border: 1px solid var(--border);
+                border-radius: 5px;
+                background: var(--surface, #fff);
+                color: var(--text, #333);
+                font: inherit;
+                font-size: 12px;
+                letter-spacing: normal;
+                cursor: pointer;
+            }
+            .wechat-clean-button:hover { border-color: var(--primary, #666); }
         </style>
     </head>
     <body>
@@ -2689,6 +2705,7 @@
                     <div class="format-editor-pane format-input-pane">
                         <div class="contact-panel-header">
                             <span>输入</span>
+                            <button type="button" class="wechat-clean-button" onclick="cleanWechatFormat()">清洗微信格式</button>
                             <div class="fmt-tab-group">
                                 <div class="fmt-tab active" data-format-input-tab="rich" onclick="switchFormatInputTab('rich')">富文本</div>
                                 <div class="fmt-tab" data-format-input-tab="code" onclick="switchFormatInputTab('code')">源代码</div>
@@ -3037,6 +3054,7 @@
         <div class="toast" id="toast"></div>
 
         <script src="./src/toolbox-core.js"></script>
+        <script src="./src/wechat-cleaner.js"></script>
         <script src="./src/toolbox-examples.js"></script>
         <script src="./src/toolbox-storage.js"></script>
         <script src="./src/toolbox-resource-data.js"></script>
@@ -5837,6 +5855,23 @@ Hello World`;
                     return document.getElementById('richInput').innerHTML;
                 }
                 return document.getElementById('codeInput').value;
+            }
+
+            function cleanWechatFormat() {
+                var html = getFormatInputHTML();
+                if (!html.trim()) {
+                    showToast('请先输入内容', true);
+                    return;
+                }
+                var result = window.WechatCleaner.cleanWechatHTML(html);
+                if (!result) {
+                    showToast('没有可清洗的正文或图片', true);
+                    return;
+                }
+                document.getElementById('fmtPreview').innerHTML = result;
+                document.getElementById('fmtOutputSource').value = formatHTMLSource(result);
+                switchFormatOutputTab('preview');
+                showToast('微信格式清洗完成');
             }
 
             function collectAiTitleItems(container) {
